@@ -20,6 +20,17 @@ const SIZE_OPTIONS = ['1280*704', '1024*576', '768*432', '640*360'];
 
 type JobStatus = 'idle' | 'running' | 'completed' | 'failed';
 
+const resolveOutputName = (response: unknown) => {
+  const data = response as Record<string, unknown>;
+  const outputName =
+    (typeof data['outputName'] === 'string' && data['outputName']) ||
+    (typeof data['output_name'] === 'string' && data['output_name']) ||
+    (typeof data['output_filename'] === 'string' && data['output_filename']) ||
+    (typeof data['outputFilename'] === 'string' && data['outputFilename']) ||
+    '';
+  return outputName;
+};
+
 export default function TextToImage() {
   const { state: savedState, save } = usePageState(PAGE_KEY);
   const [activeTab, setActiveTab] = useState<'t2v' | 'i2v'>(savedState?.activeTab ?? 't2v');
@@ -101,10 +112,11 @@ export default function TextToImage() {
           ? await submitTextToVideo({ prompt, negativePrompt, size })
           : await submitImageToVideo({ image: imageFile as File, prompt, negativePrompt, size });
 
-      if (!response.outputName) {
+      const nextOutputName = resolveOutputName(response);
+      if (!nextOutputName) {
         throw new Error('服务未返回视频文件名');
       }
-      setOutputName(response.outputName);
+      setOutputName(nextOutputName);
       setStatus('completed');
       setProgress(100);
       setMessage('生成完成');
