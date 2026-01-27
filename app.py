@@ -314,7 +314,7 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--port", type=int, default=7123, help="server port")
+    parser.add_argument("--port", type=int, default=8092, help="server port")
     parser.add_argument("--host", type=str, default="0.0.0.0", help="server host")
     args = parser.parse_args()
 
