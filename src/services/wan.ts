@@ -8,7 +8,7 @@ export interface ImageToVideoPayload extends TextToVideoPayload {
   image: File;
 }
 
-export interface VideoResponse {
+interface RawVideoResponse {
   output_path: string;
   output_filename: string;
   source_filename: string;
@@ -16,6 +16,16 @@ export interface VideoResponse {
   prompt: string;
   negative_prompt: string;
   input_image?: string | null;
+}
+
+export interface VideoResponse {
+  outputPath: string;
+  outputFilename: string;
+  sourceFilename: string;
+  resolution: string;
+  prompt: string;
+  negativePrompt: string;
+  inputImage?: string | null;
 }
 
 const DEFAULT_BASE_URL = 'http://localhost:8092';
@@ -43,6 +53,16 @@ const parseErrorMessage = async (response: Response) => {
 export const getWanFileUrl = (filename: string) =>
   `${BASE_URL}/outputs/${encodeURIComponent(filename)}`;
 
+const normalizeVideoResponse = (data: RawVideoResponse): VideoResponse => ({
+  outputPath: data.output_path,
+  outputFilename: data.output_filename,
+  sourceFilename: data.source_filename,
+  resolution: data.resolution,
+  prompt: data.prompt,
+  negativePrompt: data.negative_prompt,
+  inputImage: data.input_image ?? null,
+});
+
 export const submitTextToVideo = async (payload: TextToVideoPayload): Promise<VideoResponse> => {
   const response = await fetch(`${BASE_URL}/generate/text`, {
     method: 'POST',
@@ -59,7 +79,8 @@ export const submitTextToVideo = async (payload: TextToVideoPayload): Promise<Vi
     throw new Error(message);
   }
 
-  return response.json();
+  const data = (await response.json()) as RawVideoResponse;
+  return normalizeVideoResponse(data);
 };
 
 export const submitImageToVideo = async (payload: ImageToVideoPayload): Promise<VideoResponse> => {
@@ -79,5 +100,6 @@ export const submitImageToVideo = async (payload: ImageToVideoPayload): Promise<
     throw new Error(message);
   }
 
-  return response.json();
+  const data = (await response.json()) as RawVideoResponse;
+  return normalizeVideoResponse(data);
 };
