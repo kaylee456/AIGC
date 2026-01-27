@@ -8,19 +8,9 @@ export interface ImageToVideoPayload extends TextToVideoPayload {
   image: File;
 }
 
-interface RawVideoResponse {
-  output_path: string;
-  output_filename: string;
-  source_filename: string;
-  resolution: string;
-  prompt: string;
-  negative_prompt: string;
-  input_image?: string | null;
-}
-
 export interface VideoResponse {
+  outputName: string;
   outputPath: string;
-  outputFilename: string;
   sourceFilename: string;
   resolution: string;
   prompt: string;
@@ -53,15 +43,31 @@ const parseErrorMessage = async (response: Response) => {
 export const getWanFileUrl = (filename: string) =>
   `${BASE_URL}/outputs/${encodeURIComponent(filename)}`;
 
-const normalizeVideoResponse = (data: RawVideoResponse): VideoResponse => ({
-  outputPath: data.output_path,
-  outputFilename: data.output_filename,
-  sourceFilename: data.source_filename,
-  resolution: data.resolution,
-  prompt: data.prompt,
-  negativePrompt: data.negative_prompt,
-  inputImage: data.input_image ?? null,
-});
+type RawVideoResponse = Record<string, unknown>;
+
+const getStringValue = (data: RawVideoResponse, key: string) => {
+  const value = data[key];
+  return typeof value === 'string' ? value : '';
+};
+
+const normalizeVideoResponse = (data: RawVideoResponse): VideoResponse => {
+  const outputName =
+    getStringValue(data, 'output_filename') ||
+    getStringValue(data, 'output_name') ||
+    getStringValue(data, 'outputFilename') ||
+    '';
+
+  return {
+    outputName,
+    outputPath: getStringValue(data, 'output_path') || getStringValue(data, 'outputPath'),
+    sourceFilename: getStringValue(data, 'source_filename') || getStringValue(data, 'sourceFilename'),
+    resolution: getStringValue(data, 'resolution'),
+    prompt: getStringValue(data, 'prompt'),
+    negativePrompt:
+      getStringValue(data, 'negative_prompt') || getStringValue(data, 'negativePrompt'),
+    inputImage: getStringValue(data, 'input_image') || getStringValue(data, 'inputImage') || null,
+  };
+};
 
 export const submitTextToVideo = async (payload: TextToVideoPayload): Promise<VideoResponse> => {
   const response = await fetch(`${BASE_URL}/generate/text`, {

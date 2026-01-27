@@ -101,7 +101,10 @@ export default function TextToImage() {
           ? await submitTextToVideo({ prompt, negativePrompt, size })
           : await submitImageToVideo({ image: imageFile as File, prompt, negativePrompt, size });
 
-      setOutputName(response.outputFilename);
+      if (!response.outputName) {
+        throw new Error('服务未返回视频文件名');
+      }
+      setOutputName(response.outputName);
       setStatus('completed');
       setProgress(100);
       setMessage('生成完成');
